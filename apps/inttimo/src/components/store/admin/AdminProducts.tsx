@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { Alert, Badge, buttonClass, Card, EmptyState, inputClass, PageHeader, secondaryButtonClass } from "@/app/panel/ui";
 import { Spinner } from "@/components/ui/Spinner";
@@ -27,6 +28,7 @@ export function AdminProducts() {
     <div className="space-y-8">
       <PageHeader title="Productos e inventario" subtitle="Cambia precios, publica u oculta productos y registra entradas o salidas de inventario." />
       {error && <Alert>{error}</Alert>}
+      {products && <NewProductForm onCreated={(product) => setProducts((list) => [...(list ?? []), product])} />}
       {!products ? (
         !error && <p className="flex items-center gap-2 py-8 text-sm text-muted"><Spinner className="size-4" /> Cargando productos…</p>
       ) : !products.length ? (
@@ -104,7 +106,8 @@ function ProductCard({ product, onChange }: { product: AdminProduct; onChange: (
 
           <div className="flex flex-wrap gap-2">
             {!digital && !bundle && <button type="button" aria-expanded={panel === "stock"} onClick={() => setPanel(panel === "stock" ? null : "stock")} className={panel === "stock" ? buttonClass : secondaryButtonClass}>Ajustar inventario</button>}
-            <button type="button" aria-expanded={panel === "edit"} onClick={() => setPanel(panel === "edit" ? null : "edit")} className={panel === "edit" ? buttonClass : secondaryButtonClass}>Editar precio y límites</button>
+            <button type="button" aria-expanded={panel === "edit"} onClick={() => setPanel(panel === "edit" ? null : "edit")} className={panel === "edit" ? buttonClass : secondaryButtonClass}>Editar nombre y precio</button>
+            <Link prefetch={false} href={`/panel/contenido/editar?key=product:${product.slug}`} className={secondaryButtonClass}>Fotos y textos</Link>
             {!digital && <button type="button" aria-expanded={panel === "history"} onClick={() => setPanel(panel === "history" ? null : "history")} className={panel === "history" ? buttonClass : secondaryButtonClass}>Movimientos</button>}
             <PublishToggle product={product} onDone={done} />
           </div>
@@ -117,6 +120,38 @@ function ProductCard({ product, onChange }: { product: AdminProduct; onChange: (
     </Card>
   );
 }
+
+function NewProductForm({ onCreated }: { onCreated: (product: AdminProduct) => void }) {
+  const [name, setName] = useState("");
+  const [price, setPrice] = useState("");
+  const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    const result = await getStoreAdminApi().createProduct({ name, price: Math.round(Number.parseFloat(price) * 100) });
+    setSaving(false);
+    if (!result.ok) return setMessage({ tone: "error", text: result.error.message });
+    onCreated(result.data);
+    setName("");
+    setPrice("");
+    setMessage({ tone: "ok", text: "Producto creado (oculto). Ahora agrega sus fotos y textos, publícalos, registra inventario y publícalo." });
+  }
+
+  return (
+    <Card title="Agregar un producto">
+      <form onSubmit={onSubmit} className="flex flex-wrap items-end gap-3">
+        <label className="min-w-56 flex-1 text-sm font-medium">Nombre<input value={name} onChange={(e) => setName(e.target.value)} required className={inputClass} /></label>
+        <label className="w-40 text-sm font-medium">Precio (MXN)<input type="number" inputMode="decimal" min={1} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} required className={inputClass} /></label>
+        <button type="submit" disabled={saving} className={buttonClass}>{saving && <Spinner className="size-4" />} Crear</button>
+      </form>
+      {message && <div className="mt-3"><Alert tone={message.tone}>{message.text}</Alert></div>}
+    </Card>
+  );
+}
+
+const TERRITORY_NAMES = { conversacion: "Conversación", conexion: "Conexión", intimidad: "Intimidad", disfrute: "Disfrute", conocimiento: "Conocimiento mutuo", fe: "Fe y propósito" };
 
 function Metric({ label, value, strong, tone }: { label: string; value: number; strong?: boolean; tone?: "bad" | "attention" }) {
   return (
@@ -204,6 +239,9 @@ function EditForm({ product, onDone }: { product: AdminProduct; onDone: (p: Admi
   const [price, setPrice] = useState(product.price ? String(product.price.amount / 100) : "");
   const [threshold, setThreshold] = useState(String(product.inventory.lowStockThreshold));
   const [max, setMax] = useState(String(product.maxQuantityPerOrder));
+  const [name, setName] = useState(product.name);
+  const [compare, setCompare] = useState(product.compareAtPrice ? String(product.compareAtPrice.amount / 100) : "");
+  const [territories, setTerritories] = useState(product.territories ?? []);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -215,8 +253,10 @@ function EditForm({ product, onDone }: { product: AdminProduct; onDone: (p: Admi
     if (!Number.isFinite(cents) || cents <= 0) return setError("Escribe un precio válido.");
     if (!Number.isInteger(maxQuantityPerOrder) || maxQuantityPerOrder < 1) return setError("El máximo por pedido debe ser al menos 1.");
     if (product.price && cents !== product.price.amount && !window.confirm(`¿Cambiar el precio de ${formatMoney(product.price.amount, product.price.currency)} a ${formatMoney(cents, product.price.currency)}? Aplica a compras nuevas.`)) return;
+    const compareAtPrice = compare.trim() ? Math.round(Number.parseFloat(compare) * 100) : null;
+    if (compareAtPrice !== null && !(compareAtPrice > cents)) return setError("El precio tachado debe ser mayor que el precio.");
     setSaving(true);
-    const result = await getStoreAdminApi().updateProduct(product.id, { price: cents, lowStockThreshold: Math.max(0, lowStockThreshold || 0), maxQuantityPerOrder });
+    const result = await getStoreAdminApi().updateProduct(product.id, { name, compareAtPrice, territories, price: cents, lowStockThreshold: Math.max(0, lowStockThreshold || 0), maxQuantityPerOrder });
     setSaving(false);
     if (result.ok) onDone(result.data, "Cambios guardados.");
     else setError(result.error.message);
@@ -224,6 +264,19 @@ function EditForm({ product, onDone }: { product: AdminProduct; onDone: (p: Admi
 
   return (
     <form onSubmit={onSubmit} className="animate-rise space-y-4 border border-border bg-surface p-4 [animation-duration:300ms]">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <label className="block text-sm font-medium">Nombre<input value={name} onChange={(e) => setName(e.target.value)} className={inputClass} required /></label>
+        <label className="block text-sm font-medium">Precio tachado (opcional)<input type="number" inputMode="decimal" min={1} step="0.01" value={compare} onChange={(e) => setCompare(e.target.value)} className={inputClass} /></label>
+      </div>
+      <fieldset className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+        <legend className="mb-1.5 font-medium">Temas donde aparece</legend>
+        {Object.entries(TERRITORY_NAMES).map(([id, label]) => (
+          <label key={id} className="flex items-center gap-2">
+            <input type="checkbox" checked={territories.includes(id)} onChange={(e) => setTerritories(e.target.checked ? [...territories, id] : territories.filter((t) => t !== id))} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block text-sm font-medium">
           Precio (MXN, IVA incluido)

@@ -6,11 +6,10 @@ import { useEffect, useState } from "react";
 import { Wordmark } from "@/components/layout/Wordmark";
 import { ButtonLink } from "@/components/ui/Button";
 import { BagIcon, CloseIcon, MenuIcon, UserIcon } from "@/components/ui/icons";
-import { nav } from "@/content/store";
 import { useCart } from "../cart/CartProvider";
 
 /** Header global de la tienda (CLAUDE.md §9): navegación, cuenta, carrito con contador y CTA. Menú plegable en móvil. */
-export function StoreHeader() {
+export function StoreHeader({ nav }: { nav: { href: string; label: string }[] }) {
   const pathname = usePathname();
   const { count, ready, openDrawer, drawerOpen } = useCart();
   const [open, setOpen] = useState(false);

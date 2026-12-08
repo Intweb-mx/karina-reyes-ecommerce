@@ -1,9 +1,10 @@
-import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { terminos } from "@/content/legal/terminos";
+import { getLegal } from "@/server/content/read";
 
-export const metadata: Metadata = { title: terminos.shortTitle };
+export async function generateMetadata() {
+  return { title: (await getLegal("terminos-y-condiciones")).shortTitle };
+}
 
-export default function Page() {
-  return <LegalPage doc={terminos} />;
+export default async function Page() {
+  return <LegalPage doc={await getLegal("terminos-y-condiciones")} />;
 }

@@ -34,6 +34,7 @@ export interface StoreAdminApi {
   /** URL del CSV de pedidos con el filtro actual (el backend lo genera; en simulación es null). */
   exportOrdersUrl(query: AdminOrdersQuery): string | null;
   products(): Promise<Result<AdminProductsResponse>>;
+  createProduct(request: { name: string; price: number }): Promise<Result<AdminProduct>>;
   updateProduct(id: string, request: AdminProductUpdateRequest): Promise<Result<AdminProduct>>;
   adjustStock(id: string, request: StockAdjustmentRequest): Promise<Result<AdminProduct>>;
   stockMovements(id: string): Promise<Result<StockMovementsResponse>>;
@@ -68,6 +69,7 @@ const httpStoreAdminApi: StoreAdminApi = {
   addOrderNote: (orderNumber, request) => call(`/pedidos/${folio(orderNumber)}/notas`, send("POST", request)),
   exportOrdersUrl: (query) => `/api/panel/tienda/pedidos/exportar?${ordersParams(query)}`,
   products: () => call("/productos"),
+  createProduct: (request) => call("/productos", send("POST", request)),
   updateProduct: (id, request) => call(`/productos/${encodeURIComponent(id)}`, send("PATCH", request)),
   adjustStock: (id, request) => call(`/productos/${encodeURIComponent(id)}/inventario`, send("POST", request)),
   stockMovements: (id) => call(`/productos/${encodeURIComponent(id)}/movimientos`),

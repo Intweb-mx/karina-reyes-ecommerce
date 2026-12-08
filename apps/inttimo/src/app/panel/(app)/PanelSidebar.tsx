@@ -33,6 +33,10 @@ export function PanelSidebar({ campaigns, email, storeDemo }: { campaigns: { slu
   const sections: Section[] = [
     { title: "Inicio", items: [{ href: "/panel", label: "Hoy", hint: "Lo que hay que atender ahora", icon: SunIcon, active: (p) => p === "/panel" }] },
     {
+      title: "Tu sitio",
+      items: [{ href: "/panel/contenido", label: "Contenido", hint: "Textos, fotos, páginas y menú", icon: PenIcon, active: (p) => p.startsWith("/panel/contenido") }],
+    },
+    {
       title: "Tienda",
       ...(storeDemo ? { badge: "Demo" } : {}),
       items: [

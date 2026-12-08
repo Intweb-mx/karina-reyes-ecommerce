@@ -307,7 +307,7 @@ export async function isStoreOrderCancelled(db: Executor, orderId: string): Prom
 
 // ---------- Productos ----------
 
-export type StoreProductPatch = { price?: number; published?: boolean; lowStockThreshold?: number; maxQuantityPerOrder?: number };
+export type StoreProductPatch = { name?: string; compareAtPrice?: number | null; territories?: string[]; price?: number; published?: boolean; lowStockThreshold?: number; maxQuantityPerOrder?: number };
 
 /**
  * Edición desde el panel. `price` es el precio que se cobra hoy: si el nuevo precio alcanza o supera el precio normal, o
@@ -319,12 +319,18 @@ export async function updateStoreProductSettings(db: Database, productId: string
     if (!before) return null;
     const set: Partial<typeof storeProducts.$inferInsert> = {};
     if (patch.published !== undefined) set.published = patch.published;
+    if (patch.name !== undefined) set.name = patch.name;
+    if (patch.territories !== undefined) set.territories = patch.territories;
+    if (patch.compareAtPrice !== undefined) {
+      set.compareAtPrice = patch.compareAtPrice;
+      set.saleEndsAt = null;
+    }
     if (patch.lowStockThreshold !== undefined) set.lowStockThreshold = patch.lowStockThreshold;
     if (patch.maxQuantityPerOrder !== undefined) set.maxQuantityPerOrder = patch.maxQuantityPerOrder;
     if (patch.price !== undefined && patch.price !== currentPrice(before, now).price) {
       const saleOver = !!before.saleEndsAt && now >= before.saleEndsAt;
       set.price = patch.price;
-      if (saleOver || (before.compareAtPrice !== null && patch.price >= before.compareAtPrice)) {
+      if (patch.compareAtPrice === undefined && (saleOver || (before.compareAtPrice !== null && patch.price >= before.compareAtPrice))) {
         set.compareAtPrice = null;
         set.saleEndsAt = null;
       }
@@ -384,4 +390,15 @@ export async function getStoreDashboard(db: Executor, since: Date | null): Promi
     lowStock: Number(low?.count ?? 0),
     topProducts: top.map((row) => ({ name: row.name, units: Number(row.units) })),
   };
+}
+
+/** Producto físico nuevo (oculto, "a la venta", sin existencias). Null si el slug ya existe. */
+export async function createStoreProduct(db: Database, input: { slug: string; name: string; price: number }): Promise<StoreProduct | null> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx.insert(storeProducts).values({ ...input, saleStatus: "on_sale" }).onConflictDoNothing({ target: storeProducts.slug }).returning();
+    if (!row) return null;
+    // Sin su fila de inventario el producto no aparece en las consultas.
+    await tx.insert(storeInventory).values({ productId: row.id });
+    return row;
+  });
 }
