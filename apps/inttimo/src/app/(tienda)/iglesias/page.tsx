@@ -9,7 +9,7 @@ import { getStoreApi } from "@/lib/store/api";
 import { pendingBackendEnabled } from "@/lib/store/flags";
 import { PageHero, SectionHeading } from "@/components/store/PageHero";
 import { churches } from "@/content/store";
-import { getProductContent } from "@/content/products";
+import { storePhotos } from "@/content/store-products";
 
 export const metadata: Metadata = { title: "Para iglesias y ministerios" };
 
@@ -18,7 +18,6 @@ const CHURCH_PACKS = ["uno-mas-uno-paquete-6", "uno-mas-uno-paquete-10"];
 
 /** 05 · Iglesias y ministerios: usos, paquetes aprobados (compra directa) y solicitud de cotización. */
 export default async function IglesiasPage() {
-  const content = getProductContent("uno-mas-uno")!;
   const catalog = await getStoreApi().catalog();
   const packs = catalog.ok ? CHURCH_PACKS.flatMap((slug) => catalog.data.products.filter((product) => product.slug === slug)) : [];
   return (
@@ -28,7 +27,7 @@ export default async function IglesiasPage() {
         eyebrow="Para iglesias y ministerios"
         title={<>Matrimonios más fuertes, <em className="font-normal">comunidades más sólidas</em>.</>}
         body="Herramientas prácticas para acompañar, formar y fortalecer matrimonios en tu iglesia, ministerio o retiro."
-        image={content.hero}
+        image={storePhotos.pack10}
         actions={<AnchorButton href="#cotizacion" variant="inverse" arrow="down">Solicitar cotización</AnchorButton>}
       />
 

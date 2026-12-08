@@ -4,7 +4,7 @@ import { Reveal } from "@/components/ui/Reveal";
 import { ProductCard, TerritoryGrid, TrustStrip } from "@/components/store/Blocks";
 import { PageHero, SectionHeading } from "@/components/store/PageHero";
 import { territories } from "@/content/store";
-import { getProductContent } from "@/content/products";
+import { storePhotos } from "@/content/store-products";
 import { getStoreApi } from "@/lib/store/api";
 
 export const metadata: Metadata = { title: "Para matrimonios" };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Para matrimonios" };
 export default async function ParaMatrimoniosPage() {
   const result = await getStoreApi().catalog();
   const products = result.ok ? result.data.products : [];
-  const hero = getProductContent("uno-mas-uno")!.bonus!.image;
+  const hero = storePhotos.duo;
 
   return (
     <main>

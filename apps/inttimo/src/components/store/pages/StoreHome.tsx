@@ -2,9 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
-import { PlaceholderTag } from "@/components/presale/sections/PresaleHero";
 import { brand } from "@/content/store";
-import { getProductContent } from "@/content/products";
+import { storePhotos } from "@/content/store-products";
 import { getStoreApi } from "@/lib/store/api";
 import { formatMoney } from "@/lib/format";
 import { TerritoryGrid, TrustStrip } from "../Blocks";
@@ -12,7 +11,6 @@ import { PageHero, SectionHeading } from "../PageHero";
 
 /** 01 · Home: marca primero, territorios, UNO+UNO como primer producto, confianza y acceso a tienda. */
 export async function StoreHome() {
-  const content = getProductContent("uno-mas-uno")!;
   const result = await getStoreApi().product("uno-mas-uno");
   const product = result.ok ? result.data : null;
 
@@ -24,7 +22,7 @@ export async function StoreHome() {
         eyebrow="inttimo"
         title={<>El matrimonio se <em className="font-normal">cultiva</em>.</>}
         body={brand.promise}
-        image={content.hero}
+        image={storePhotos.box}
         actions={
           <>
             <ButtonLink href="/para-matrimonios" variant="inverse">Explora cómo</ButtonLink>
@@ -54,9 +52,8 @@ export async function StoreHome() {
               {product.price && <p className="font-serif text-3xl lining-nums">{formatMoney(product.price.amount, product.price.currency)}</p>}
             </div>
           </Reveal>
-          <div className="relative min-h-80 lg:min-h-[34rem]">
-            <Image src={content.includes!.image.src} alt={content.includes!.image.alt} fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-cover" />
-            {content.includes!.image.placeholder && <PlaceholderTag />}
+          <div className="relative min-h-80 bg-white lg:min-h-[34rem]">
+            <Image src={storePhotos.pack6.src} alt={storePhotos.pack6.alt} fill sizes="(min-width: 1024px) 55vw, 100vw" className="object-contain p-[10%]" />
           </div>
         </section>
       )}

@@ -3,16 +3,15 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { PageHero, SectionHeading } from "@/components/store/PageHero";
 import { philosophy } from "@/content/store";
-import { getProductContent } from "@/content/products";
+import { storePhotos } from "@/content/store-products";
 
 export const metadata: Metadata = { title: "Nuestra filosofía" };
 
 /** 06 · Nuestra filosofía: convicciones, misión y visión. Karina aparece como fundadora (texto pendiente de aprobación). */
 export default function FilosofiaPage() {
-  const content = getProductContent("uno-mas-uno")!;
   return (
     <main>
-      <PageHero tone="dark" eyebrow="Nuestra filosofía" title={philosophy.title} body={philosophy.intro} image={content.bonus!.image} />
+      <PageHero tone="dark" eyebrow="Nuestra filosofía" title={philosophy.title} body={philosophy.intro} image={storePhotos.box} />
 
       <section className="container-page section-y">
         <Reveal><SectionHeading eyebrow="Nuestra convicción" title="El matrimonio importa." /></Reveal>
