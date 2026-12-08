@@ -32,3 +32,12 @@ Decisión del usuario, 2026-11-16:
 - Producción necesita `SUPABASE_SECRET_KEY` en Vercel (antes solo la usaba el CLI).
 - Ya no hay contraseñas: `pnpm admin --create` da acceso sin contraseña y `--reset-password` desaparece (`--grant` devuelve el acceso a una cuenta revocada).
 - Si Resend falla, nadie puede entrar hasta que se resuelva; la pantalla lo dice en vez de fingir que se mandó.
+
+## Actualización 2026-12-08: contraseña opcional
+
+La dueña tampoco pudo entrar con el correo. Decisión del usuario: además del correo, se puede entrar con correo y contraseña.
+
+- Solo en cuentas a las que `pnpm admin --password` les generó una (`app_metadata.password_set_at`). La genera el comando; nadie la elige. Las contraseñas anteriores siguen sin dar acceso.
+- La sesión con contraseña dura un año. Volver a correr `--password` cambia la contraseña y cierra las sesiones abiertas con la anterior; `--revoke` quita todo.
+- Límites: 20 intentos por IP y 10 por correo cada 15 min en la app.
+- Riesgo aceptado: quien tenga la contraseña (o el celular desbloqueado) puede reembolsar y ver datos de clientes.

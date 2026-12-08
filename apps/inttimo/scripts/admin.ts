@@ -1,16 +1,18 @@
 /**
  * Administradores del panel (no existe registro público).
  *
- * Se entra al panel con el correo (enlace o código de un solo uso, ADR-004): no hay contraseñas.
+ * Se entra al panel con el correo (enlace o código de un solo uso) o con correo y contraseña si se le puso una (ADR-004).
  *
  *   pnpm admin --create --email=persona@dominio.com       # da acceso; entra en /panel/login con ese correo
  *   pnpm admin --grant --email=...                        # devuelve el acceso a una cuenta revocada
+ *   pnpm admin --password --email=...                     # genera (o cambia) su contraseña y cierra las sesiones con la anterior
  *   pnpm admin --reset-mfa --email=...                    # quita su app autenticadora (si la tenía)
  *   pnpm admin --revoke --email=...                       # quita acceso y bloquea la cuenta
  *   pnpm admin --list
  *
  * Requiere NEXT_PUBLIC_SUPABASE_URL y SUPABASE_SECRET_KEY (llave secreta / service role).
  */
+import { randomInt } from "node:crypto";
 import { createDatabase, logAdminAction } from "@inttimo/database";
 import { createClient, type User } from "@supabase/supabase-js";
 import { arg, fail, flag } from "./cli.ts";
@@ -29,6 +31,13 @@ async function findUser(email: string): Promise<User | null> {
   }
 }
 
+
+/** Fácil de teclear en el celular (sílabas en minúsculas) y con ~56 bits: `bamo-tiku-rela-sofi-47`. */
+function newPassword() {
+  const pick = (set: string) => set.charAt(randomInt(set.length));
+  const group = () => Array.from({ length: 2 }, () => pick("bcdfglmnprstv") + pick("aeiou")).join("");
+  return [group(), group(), group(), group(), String(randomInt(10, 100))].join("-");
+}
 
 async function log(action: string, user: User) {
   const db = createDatabase();
@@ -64,6 +73,14 @@ if (flag("create")) {
   if (error) fail(error.message);
   await log("admin.grant", existing);
   console.log(`Acceso al panel activado para ${email}. Entra en /panel/login con su correo.`);
+} else if (flag("password")) {
+  if (existing.app_metadata?.role !== "admin") fail("No es administrador. Usa --grant primero.");
+  const password = newPassword();
+  const { error } = await auth.updateUserById(existing.id, { password, app_metadata: { password_set_at: Math.floor(Date.now() / 1000) } });
+  if (error) fail(error.message);
+  // Se imprime antes de la bitácora: si la bitácora falla, la contraseña no se pierde.
+  console.log(`Contraseña de ${email} (no se vuelve a mostrar): ${password}`);
+  await log("admin.password", existing);
 } else if (flag("reset-mfa")) {
   const { data, error } = await auth.mfa.listFactors({ userId: existing.id });
   if (error) fail(error.message);
@@ -71,11 +88,11 @@ if (flag("create")) {
   await log("admin.reset_mfa", existing);
   console.log(`App autenticadora eliminada (${data.factors.length} factores). Ahora entra solo con su correo.`);
 } else if (flag("revoke")) {
-  const { error } = await auth.updateUserById(existing.id, { app_metadata: { role: null }, ban_duration: "876000h" });
+  const { error } = await auth.updateUserById(existing.id, { app_metadata: { role: null, password_set_at: null }, ban_duration: "876000h" });
   if (error) fail(error.message);
   await log("admin.revoke", existing);
   console.log("Acceso revocado y cuenta bloqueada.");
 } else {
-  fail("Indica --create, --grant, --reset-mfa, --revoke o --list.");
+  fail("Indica --create, --grant, --password, --reset-mfa, --revoke o --list.");
 }
 process.exit(0);
