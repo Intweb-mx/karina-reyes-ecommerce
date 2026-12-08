@@ -209,6 +209,12 @@ export const ACTION_LABELS: Record<string, string> = {
   "store_orders.export": "Descargó la lista de pedidos de la tienda",
   "store_product.update": "Editó un producto de la tienda",
   "store_product.stock": "Ajustó el inventario de un producto",
+  "store_product.create": "Creó un producto",
+  "content.publish": "Publicó cambios en el sitio",
+  "content.discard": "Descartó un borrador del sitio",
+  "content.restore": "Recuperó una versión anterior del sitio",
+  "content.createPage": "Creó una página",
+  "content.deletePage": "Borró una página",
 };
 
 export const FIELD_LABELS: Record<string, string> = {

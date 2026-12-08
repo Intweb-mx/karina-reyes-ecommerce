@@ -6,6 +6,7 @@
 import {
   addStoreOrderNote,
   adjustStock,
+  createStoreProduct,
   applyStoreRefund,
   cancelStoreOrder,
   currentPrice,
@@ -38,7 +39,9 @@ import {
   type StoreProductWithInventory,
 } from "@inttimo/database";
 import { z } from "zod";
-import { getStoreProductContent } from "../../content/store-products.ts";
+import { getStoreProductContent, type StoreProductContent } from "../../content/store-products.ts";
+import { productContentLookup } from "../content/products.ts";
+import { pageSlug } from "../content/service.ts";
 import type {
   AdminDashboard,
   AdminOrderAction,
@@ -462,7 +465,7 @@ async function cancelOrder(
 /** Imagen de respaldo para un producto que aún no tiene contenido (no se vende hasta tenerlo). */
 const fallbackImage = (): ProductImage => ({ ...(getStoreProductContent("uno-mas-uno")?.image ?? { src: "/icon.png", width: 512, height: 512 }), alt: "" });
 
-function toAdminProduct(product: StoreProductWithInventory, byId: Map<string, StoreProductWithInventory>, now: Date): AdminProduct {
+function toAdminProduct(product: StoreProductWithInventory, byId: Map<string, StoreProductWithInventory>, now: Date, contentOf: (slug: string) => StoreProductContent | null): AdminProduct {
   const digital = product.type === "digital";
   const { price } = currentPrice(product, now);
   const available = digital ? (product.digitalFileKey ? product.maxQuantityPerOrder : 0) : Math.max(0, product.available);
@@ -475,7 +478,9 @@ function toAdminProduct(product: StoreProductWithInventory, byId: Map<string, St
     status: productStatus({ saleStatus: product.saleStatus, effectiveAvailable: available, lowStockThreshold: product.lowStockThreshold, type: product.type }),
     published: product.published,
     price: price === null ? null : money(price, product.currency),
-    image: getStoreProductContent(product.slug)?.image ?? fallbackImage(),
+    image: contentOf(product.slug)?.image ?? fallbackImage(),
+    compareAtPrice: product.compareAtPrice === null ? null : money(product.compareAtPrice, product.currency),
+    territories: product.territories,
     maxQuantityPerOrder: product.maxQuantityPerOrder,
     type: product.type,
     bundleOf: base ? { name: base.name, units: product.stockUnits } : null,
@@ -489,14 +494,15 @@ export async function listAdminProducts(deps: Pick<StoreAdminDeps, "db" | "now">
   const products = await listStoreProducts(deps.db);
   const byId = new Map(products.map((product) => [product.id, product]));
   const now = deps.now?.() ?? new Date();
-  return ok({ products: products.map((product) => toAdminProduct(product, byId, now)) });
+  const contentOf = await productContentLookup(deps.db);
+  return ok({ products: products.map((product) => toAdminProduct(product, byId, now, contentOf)) });
 }
 
 async function adminProduct(deps: Pick<StoreAdminDeps, "db" | "now">, id: string): Promise<AdminProduct | null> {
   const product = await getStoreProductById(deps.db, id);
   if (!product) return null;
   const base = product.stockProductId ? await getStoreProductById(deps.db, product.stockProductId) : null;
-  return toAdminProduct(product, new Map(base ? [[base.id, base]] : []), deps.now?.() ?? new Date());
+  return toAdminProduct(product, new Map(base ? [[base.id, base]] : []), deps.now?.() ?? new Date(), await productContentLookup(deps.db));
 }
 
 const uuid = z.uuid();
@@ -506,6 +512,9 @@ const productPatchSchema = z
   .object({
     price: z.number({ error: "Escribe un precio válido." }).int("Escribe un precio válido.").min(100, "El precio mínimo es $1.00.").max(10_000_000, "El precio es demasiado alto."),
     published: z.boolean(),
+    name: z.string().trim().min(1, "Escribe el nombre.").max(120, "El nombre es demasiado largo."),
+    compareAtPrice: z.number().int().min(100).max(10_000_000).nullable(),
+    territories: z.array(z.enum(["conversacion", "conexion", "intimidad", "disfrute", "conocimiento", "fe"])).max(6),
     lowStockThreshold: z.number().int().min(0, "El aviso de poco inventario no puede ser negativo.").max(100_000),
     maxQuantityPerOrder: z.number().int().min(1, "El máximo por pedido debe ser al menos 1.").max(100, "El máximo por pedido no puede pasar de 100."),
   })
@@ -521,16 +530,34 @@ export async function updateAdminProduct(deps: Pick<StoreAdminDeps, "db" | "now"
   const current = await getStoreProductById(deps.db, id);
   if (!current) return productNotFound();
   if (parsed.data.published === true && currentPrice(current, now).price === null && parsed.data.price === undefined) return conflict("Ponle precio al producto antes de publicarlo.");
+  if (parsed.data.published === true && !(await productContentLookup(deps.db))(current.slug)) return conflict("Agrega su foto y textos en Contenido y publícalos antes de publicar el producto.");
 
   const result = await updateStoreProductSettings(deps.db, id, parsed.data, now);
   if (!result) return productNotFound();
   const { before, after } = result;
   const changes: Record<string, { from: unknown; to: unknown }> = {};
-  for (const key of ["price", "compareAtPrice", "published", "lowStockThreshold", "maxQuantityPerOrder"] as const) {
+  for (const key of ["name", "price", "compareAtPrice", "published", "lowStockThreshold", "maxQuantityPerOrder"] as const) {
     if (before[key] !== after[key]) changes[key] = { from: before[key], to: after[key] };
   }
   if (Object.keys(changes).length) await actor.audit({ action: "store_product.update", targetType: "store_product", targetId: id, metadata: { slug: after.slug, changes } });
   return ok((await adminProduct(deps, id))!);
+}
+
+const newProductSchema = z.object({
+  name: z.string().trim().min(1, "Escribe el nombre.").max(120, "El nombre es demasiado largo."),
+  price: z.number({ error: "Escribe un precio válido." }).int("Escribe un precio válido.").min(100, "El precio mínimo es $1.00.").max(10_000_000, "El precio es demasiado alto."),
+});
+
+/** POST /api/panel/tienda/productos — producto físico nuevo: nace oculto y sin existencias. Los textos se editan en Contenido. */
+export async function createAdminProduct(deps: Pick<StoreAdminDeps, "db" | "now">, body: unknown, actor: StoreAdminActor): Promise<StoreResult<AdminProduct>> {
+  const parsed = newProductSchema.safeParse(body);
+  if (!parsed.success) return fail(400, "validation_error", parsed.error.issues[0]?.message ?? "Revisa los datos.", zodFieldErrors(parsed.error));
+  const slug = pageSlug(parsed.data.name);
+  if (!slug) return fail(400, "validation_error", "Escribe un nombre con letras o números.");
+  const created = await createStoreProduct(deps.db, { slug, name: parsed.data.name, price: parsed.data.price });
+  if (!created) return conflict("Ya existe un producto con ese nombre.");
+  await actor.audit({ action: "store_product.create", targetType: "store_product", targetId: created.id, metadata: { slug, price: parsed.data.price } });
+  return ok((await adminProduct(deps, created.id))!);
 }
 
 const stockSchema = z.object({

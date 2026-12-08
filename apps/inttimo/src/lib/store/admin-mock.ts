@@ -248,6 +248,9 @@ export const mockStoreAdminApi: StoreAdminApi = {
     await wait();
     return ok({ products: clone(products) });
   },
+  async createProduct() {
+    return { ok: false as const, error: { code: "service_unavailable" as const, message: "Los productos nuevos se crean con la tienda conectada (no en el simulador)." } };
+  },
   async updateProduct(id, request) {
     await wait(400);
     const product = products.find((p) => p.id === id);

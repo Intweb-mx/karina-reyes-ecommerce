@@ -52,6 +52,10 @@ Se puede dejar preparada la arquitectura de este repo (scaffold, tipos, tokens v
 - Sin `NEXT_PUBLIC_STORE_ENABLED=1` las rutas de la tienda quedan ocultas y la raíz lleva a la preventa (así se comportan los Preview).
 - Sin precios, paquetes B2B, testimonios ni datos de contacto inventados: lo no aprobado se marca como pendiente.
 
+### Contenido editable desde el panel (2026-12-08)
+
+Textos, fotos, orden de bloques, páginas nuevas, menú, preguntas, fichas de producto y legales se editan en `/panel/contenido` (ADR-005). `src/content/*` es solo el valor inicial: **un cambio ahí no se ve si ya hay una versión publicada desde el panel**. Un bloque nuevo se define en `src/lib/content/blocks.ts` y se dibuja en `src/components/content/PageBlocks.tsx`.
+
 ### Plataforma: Supabase completo (producción real)
 
 > **Decisión del usuario (2026-09-28):** Supabase completo — PostgreSQL + Supabase Auth. Esto es un sistema real, listo para producción y tráfico; el backend de Karina Reyes es una demo y **no** es referencia de arquitectura. Ver `docs/decisions/ADR-003-supabase.md`.

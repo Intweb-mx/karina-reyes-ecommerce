@@ -8,6 +8,8 @@ export type CspOptions = {
   isDev: boolean;
   /** STORAGE_ENDPOINT del bucket privado; de ahí sale el único origen externo permitido para video. */
   storageEndpoint?: string;
+  /** Solo la vista previa del panel puede mostrarse en un marco del propio sitio. */
+  sameOriginFrame?: boolean;
 };
 
 function originOf(endpoint: string | undefined): string | null {
@@ -20,7 +22,7 @@ function originOf(endpoint: string | undefined): string | null {
   }
 }
 
-export function buildContentSecurityPolicy({ isDev, storageEndpoint }: CspOptions): string {
+export function buildContentSecurityPolicy({ isDev, storageEndpoint, sameOriginFrame }: CspOptions): string {
   const storageOrigin = originOf(storageEndpoint);
   return [
     "default-src 'self'",
@@ -33,6 +35,6 @@ export function buildContentSecurityPolicy({ isDev, storageEndpoint }: CspOption
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    `frame-ancestors ${sameOriginFrame ? "'self'" : "'none'"}`,
   ].join("; ");
 }
