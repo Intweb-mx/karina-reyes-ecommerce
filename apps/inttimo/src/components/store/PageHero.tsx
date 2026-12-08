@@ -3,6 +3,12 @@ import type { ReactNode } from "react";
 import type { ProductImage } from "@/lib/store/contract";
 import { PlaceholderTag } from "@/components/presale/sections/PresaleHero";
 
+/** Marco de la imagen: foto a sangre (cover) o foto de producto completa (contain) a la derecha. */
+function heroFrame(dark: boolean, contain: boolean): string {
+  if (contain) return `left-auto hidden w-[50%] md:block ${dark ? "bg-white" : "w-[55%] bg-bg"}`;
+  return dark ? "" : "left-auto hidden w-[55%] md:block";
+}
+
 /**
  * Encabezado editorial de página (mockups 01–13): foto a sangre con degradado hacia el texto.
  * `tone="dark"` = texto claro sobre foto oscura; `tone="light"` = foto a la derecha que se funde con el crema.
@@ -31,10 +37,10 @@ export function PageHero({
   return (
     <section className={`relative isolate overflow-hidden ${dark ? "surface-ink bg-ink text-on-ink" : ""}`}>
       {image && (
-        <div aria-hidden="true" className={`absolute inset-0 -z-10 ${dark ? "" : "left-auto hidden w-[55%] md:block"} ${image.fit === "contain" ? (dark ? "bg-ink" : "bg-bg") : ""}`}>
+        <div aria-hidden="true" className={`absolute inset-0 -z-10 ${heroFrame(dark, image.fit === "contain")}`}>
           {image.fit === "contain" ? (
-            // Foto de producto sobre blanco: multiply funde el blanco con el fondo de la página; sin degradado encima.
-            <Image src={image.src} alt="" fill priority sizes={dark ? "100vw" : "55vw"} className="animate-hero-settle object-contain p-[5%] mix-blend-multiply" />
+            // Foto de producto sobre blanco: en claro, multiply funde el blanco con el fondo; en oscuro, panel blanco a la derecha.
+            <Image src={image.src} alt="" fill priority sizes="55vw" className={`animate-hero-settle object-contain ${dark ? "p-[9%]" : "p-[5%] mix-blend-multiply"}`} />
           ) : (
             <>
               <Image src={image.src} alt="" fill priority sizes={dark ? "100vw" : "55vw"} className="animate-hero-settle object-cover" />

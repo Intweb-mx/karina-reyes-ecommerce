@@ -29,8 +29,14 @@ const uno = getProductContent("uno-mas-uno")!;
 /** Fotografía de producto sobre fondo blanco (public/images/tienda/): se muestra completa, sin recortar. */
 const packshot = (file: string, width: number, height: number, alt: string): ProductImage => ({ src: `/images/tienda/${file}`, width, height, alt, fit: "contain" });
 
-/** Foto real de la caja de UNO+UNO; también la usa el encabezado de /productos. */
+/** Foto real de la caja de UNO+UNO; también la usan los encabezados de las páginas de la tienda. */
 export const unoMasUnoPhoto = packshot("inttimo-uno-mas-uno-caja.webp", 850, 822, "Caja de UNO+UNO azul marino con el logotipo dorado y el patrón de colores en la base");
+const duoPhoto = packshot("inttimo-uno-mas-uno-duo.webp", 864, 864, "Dos cajas de UNO+UNO");
+const pack6Photo = packshot("inttimo-uno-mas-uno-paquete-6.webp", 864, 835, "Seis cajas de UNO+UNO apiladas en pirámide junto a tarjetas del juego");
+const pack10Photo = packshot("inttimo-uno-mas-uno-paquete-10.webp", 864, 835, "Diez cajas de UNO+UNO apiladas en pirámide junto a tarjetas del juego");
+
+/** Fotografía real para las páginas editoriales de la tienda (sustituye a los renders de IA de la preventa). */
+export const storePhotos = { box: unoMasUnoPhoto, duo: duoPhoto, pack6: pack6Photo, pack10: pack10Photo } as const;
 const UNO_FAQ_IDS = ["envios-mexico", "recoleccion", "devoluciones", "para-quien"];
 
 const PRODUCTS: Record<string, StoreProductContent> = {
@@ -68,9 +74,9 @@ function unoPack(units: number, tagline: string, extra: string, photo: ProductIm
   };
 }
 
-PRODUCTS["uno-mas-uno-duo"] = unoPack(2, "Pack dúo", "Uno para ustedes y otro para regalar.", packshot("inttimo-uno-mas-uno-duo.webp", 864, 864, "Dos cajas de UNO+UNO"));
-PRODUCTS["uno-mas-uno-paquete-6"] = unoPack(6, "Paquete de 6", "Pensado para iglesias, ministerios y grupos de matrimonios.", packshot("inttimo-uno-mas-uno-paquete-6.webp", 864, 835, "Seis cajas de UNO+UNO apiladas en pirámide junto a tarjetas del juego"));
-PRODUCTS["uno-mas-uno-paquete-10"] = unoPack(10, "Paquete de 10", "Pensado para iglesias, ministerios, retiros y grupos de matrimonios.", packshot("inttimo-uno-mas-uno-paquete-10.webp", 864, 835, "Diez cajas de UNO+UNO apiladas en pirámide junto a tarjetas del juego"));
+PRODUCTS["uno-mas-uno-duo"] = unoPack(2, "Pack dúo", "Uno para ustedes y otro para regalar.", duoPhoto);
+PRODUCTS["uno-mas-uno-paquete-6"] = unoPack(6, "Paquete de 6", "Pensado para iglesias, ministerios y grupos de matrimonios.", pack6Photo);
+PRODUCTS["uno-mas-uno-paquete-10"] = unoPack(10, "Paquete de 10", "Pensado para iglesias, ministerios, retiros y grupos de matrimonios.", pack10Photo);
 
 /**
  * Guía digital «Después de la pregunta» (el mismo PDF del bonus de preventa), a la venta como complemento de UNO+UNO o

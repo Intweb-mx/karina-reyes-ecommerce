@@ -1,12 +1,11 @@
 /* Contenido inicial: lo que el sitio ya decía en el código. Rige mientras no se publique algo desde el panel. */
 import { getLegalDocument } from "../../content/legal/index.ts";
-import { getProductContent } from "../../content/products.ts";
-import { getStoreProductContent, unoMasUnoPhoto, type StoreProductContent } from "../../content/store-products.ts";
+import { getStoreProductContent, storePhotos, unoMasUnoPhoto, type StoreProductContent } from "../../content/store-products.ts";
 import { brand, churches, faqs, nav, philosophy, territories, trustPoints } from "../../content/store.ts";
 import type { Block, BlockType } from "./blocks.ts";
 import { blockDefinitions } from "./blocks.ts";
 import type { BuiltinPage, LegalDoc, PageContent, ProductDoc, SiteContent } from "./documents.ts";
-import { emptyImage, emptyObject, type ImageValue } from "./fields.ts";
+import { emptyObject, type ImageValue } from "./fields.ts";
 
 export const defaultSite = (): SiteContent => ({
   nav: nav.map((item) => ({ ...item })),
@@ -25,21 +24,20 @@ function page(id: BuiltinPage, title: string, blocks: [BlockType, Record<string,
 }
 
 export function defaultPage(id: BuiltinPage): PageContent {
-  const uno = getProductContent("uno-mas-uno")!;
-  const hero = { ...uno.hero } as ImageValue;
-  const bonus = { ...(uno.bonus?.image ?? emptyImage()) } as ImageValue;
+  // Fotografía real del producto (no los renders de IA de la preventa).
+  const photo = (image: ImageValue): ImageValue => ({ ...image });
   switch (id) {
     case "inicio":
       return page(id, "Inicio", [
-        ["hero", { eyebrow: "inttimo", title: "El matrimonio se *cultiva*.", body: brand.promise, image: hero, size: "lg", primaryLabel: "Explora cómo", primaryHref: "/para-matrimonios", secondaryLabel: "Ir a la tienda", secondaryHref: "/productos" }],
+        ["hero", { eyebrow: "inttimo", title: "El matrimonio se *cultiva*.", body: brand.promise, image: photo(storePhotos.box), size: "lg", primaryLabel: "Explora cómo", primaryHref: "/para-matrimonios", secondaryLabel: "Ir a la tienda", secondaryHref: "/productos" }],
         ["territories", { eyebrow: "Explora por temas", title: "¿Qué quieren cultivar juntos?", body: "Encuentren herramientas para cada etapa de su historia.", linked: true }],
-        ["featured", { eyebrow: "Nuestro primer juego", productSlug: "uno-mas-uno", image: { ...(uno.includes?.image ?? emptyImage()) } }],
+        ["featured", { eyebrow: "Nuestro primer juego", productSlug: "uno-mas-uno", image: photo(storePhotos.pack6) }],
         ["trust", {}],
         ["cta", { title: "Una compra con propósito", buttonLabel: "Ir a la tienda", buttonHref: "/productos" }],
       ]);
     case "para-matrimonios":
       return page(id, "Para matrimonios", [
-        ["hero", { eyebrow: "Para matrimonios", title: "Herramientas para una vida *más conectada*.", body: "Cada matrimonio es único. Aquí encontrarán herramientas que los acompañan en cada etapa para cultivar lo que más importa: lo que pasa entre ustedes.", image: bonus }],
+        ["hero", { eyebrow: "Para matrimonios", title: "Herramientas para una vida *más conectada*.", body: "Cada matrimonio es único. Aquí encontrarán herramientas que los acompañan en cada etapa para cultivar lo que más importa: lo que pasa entre ustedes.", image: photo(storePhotos.duo) }],
         ["territories", { eyebrow: "Explora por temas", title: "¿Qué quieren cultivar juntos?" }],
         ["territorySections", { emptyText: "Nuevas herramientas para este tema llegarán pronto." }],
         ["trust", {}],
@@ -53,14 +51,14 @@ export function defaultPage(id: BuiltinPage): PageContent {
       ]);
     case "iglesias":
       return page(id, "Para iglesias y ministerios", [
-        ["hero", { eyebrow: "Para iglesias y ministerios", title: "Matrimonios más fuertes, *comunidades más sólidas*.", body: "Herramientas prácticas para acompañar, formar y fortalecer matrimonios en tu iglesia, ministerio o retiro.", image: hero, primaryLabel: "Solicitar cotización", primaryHref: "#cotizacion" }],
+        ["hero", { eyebrow: "Para iglesias y ministerios", title: "Matrimonios más fuertes, *comunidades más sólidas*.", body: "Herramientas prácticas para acompañar, formar y fortalecer matrimonios en tu iglesia, ministerio o retiro.", image: photo(storePhotos.pack10), primaryLabel: "Solicitar cotización", primaryHref: "#cotizacion" }],
         ["cards", { eyebrow: "Para cada contexto", title: "Una herramienta simple, con un gran impacto.", items: churches.uses.map((use) => ({ ...use })) }],
         ["products", { eyebrow: "Paquetes", title: "Compra directa para tu comunidad.", body: "Juegos UNO+UNO completos en un solo pedido. ¿Necesitas otra cantidad? Pide una cotización.", slugs: ["uno-mas-uno-paquete-6", "uno-mas-uno-paquete-10"] }],
         ["church", { eyebrow: "Opciones para tu ministerio", title: "Paquetes que se adaptan a tu visión.", body: "Preparamos una propuesta según el tamaño de tu comunidad y el uso que le darán. Cuéntanos tu proyecto y te respondemos en hasta 24 horas hábiles.", bullets: ["Atención personalizada para tu iglesia o ministerio", "Propuesta según cantidad y tipo de evento", "Entrega a todo México o recolección en Chihuahua"], formTitle: "Cuéntanos tu proyecto", formBody: "Escríbenos con el nombre de tu iglesia o ministerio, la cantidad aproximada y el uso que le darán. Te respondemos con una propuesta." }],
       ]);
     case "filosofia":
       return page(id, "Nuestra filosofía", [
-        ["hero", { eyebrow: "Nuestra filosofía", title: philosophy.title, body: philosophy.intro, image: bonus }],
+        ["hero", { eyebrow: "Nuestra filosofía", title: philosophy.title, body: philosophy.intro, image: photo(storePhotos.box) }],
         ["cards", { eyebrow: "Nuestra convicción", title: "El matrimonio importa.", items: philosophy.convictions.map((item) => ({ ...item })) }],
         ["statements", { items: [{ eyebrow: "Nuestra misión", body: philosophy.mission }, { eyebrow: "Nuestra visión", body: philosophy.vision }] }],
         ["text", { eyebrow: "La historia detrás de inttimo", title: "Karina Jáquez, fundadora y creadora.", buttonLabel: "Conoce nuestras herramientas", buttonHref: "/productos" }],

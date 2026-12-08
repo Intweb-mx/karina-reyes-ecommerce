@@ -34,8 +34,8 @@ function Button({ label, href, variant }: { label: string; href: string; variant
 
 function Photo({ image, className, sizes }: { image: ImageValue; className: string; sizes: string }) {
   return (
-    <div className={`relative overflow-hidden ${className}`}>
-      <Image src={image.src} alt={image.alt} fill sizes={sizes} className={image.fit === "contain" ? "object-contain" : "object-cover"} />
+    <div className={`relative overflow-hidden ${className} ${image.fit === "contain" ? "bg-white" : ""}`}>
+      <Image src={image.src} alt={image.alt} fill sizes={sizes} className={image.fit === "contain" ? "object-contain p-[8%]" : "object-cover"} />
       {image.placeholder && <PlaceholderTag />}
     </div>
   );
