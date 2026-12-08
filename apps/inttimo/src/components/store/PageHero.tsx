@@ -31,9 +31,16 @@ export function PageHero({
   return (
     <section className={`relative isolate overflow-hidden ${dark ? "surface-ink bg-ink text-on-ink" : ""}`}>
       {image && (
-        <div aria-hidden="true" className={`absolute inset-0 -z-10 ${dark ? "" : "left-auto hidden w-[55%] md:block"}`}>
-          <Image src={image.src} alt="" fill priority sizes={dark ? "100vw" : "55vw"} className="animate-hero-settle object-cover" />
-          <div className={`absolute inset-0 ${dark ? "bg-gradient-to-r from-ink via-ink/75 to-ink/20" : "bg-gradient-to-r from-bg via-bg/60 to-transparent"}`} />
+        <div aria-hidden="true" className={`absolute inset-0 -z-10 ${dark ? "" : "left-auto hidden w-[55%] md:block"} ${image.fit === "contain" ? (dark ? "bg-ink" : "bg-bg") : ""}`}>
+          {image.fit === "contain" ? (
+            // Foto de producto sobre blanco: multiply funde el blanco con el fondo de la página; sin degradado encima.
+            <Image src={image.src} alt="" fill priority sizes={dark ? "100vw" : "55vw"} className="animate-hero-settle object-contain p-[5%] mix-blend-multiply" />
+          ) : (
+            <>
+              <Image src={image.src} alt="" fill priority sizes={dark ? "100vw" : "55vw"} className="animate-hero-settle object-cover" />
+              <div className={`absolute inset-0 ${dark ? "bg-gradient-to-r from-ink via-ink/75 to-ink/20" : "bg-gradient-to-r from-bg via-bg/60 to-transparent"}`} />
+            </>
+          )}
           {image.placeholder && <PlaceholderTag className="top-4 right-4" />}
         </div>
       )}

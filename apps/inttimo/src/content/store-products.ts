@@ -3,9 +3,10 @@
  * (precio, estado, inventario, máximo por pedido); textos e imágenes viven aquí.
  *
  * ESTADO: PENDIENTE DE APROBACIÓN de Karina.
- * - Textos e imágenes de UNO+UNO salen de content/products.ts (los de la preventa); las fotos son renders de referencia.
+ * - Textos de UNO+UNO salen de content/products.ts (los de la preventa).
  * - "Cómo se juega" se copió del simulador del frontend (src/lib/store/mock.ts): confirmar el texto con Karina.
- * - Fotos de los paquetes y del PDF: fotografía de producto del cliente (2026-11-16), en public/images/tienda/.
+ * - Fotos: fotografía de producto del cliente en public/images/tienda/ (paquetes y PDF 2026-11-16; caja de UNO+UNO
+ *   2026-12-08, original en docs/assets/originales/tienda/). La tienda no usa los renders de IA de la preventa.
  * Un producto publicado sin entrada aquí no aparece en el catálogo ni se puede comprar.
  */
 import type { Faq, ProductImage } from "../lib/store/contract.ts";
@@ -27,13 +28,16 @@ const uno = getProductContent("uno-mas-uno")!;
 
 /** Fotografía de producto sobre fondo blanco (public/images/tienda/): se muestra completa, sin recortar. */
 const packshot = (file: string, width: number, height: number, alt: string): ProductImage => ({ src: `/images/tienda/${file}`, width, height, alt, fit: "contain" });
+
+/** Foto real de la caja de UNO+UNO; también la usa el encabezado de /productos. */
+export const unoMasUnoPhoto = packshot("inttimo-uno-mas-uno-caja.webp", 850, 822, "Caja de UNO+UNO azul marino con el logotipo dorado y el patrón de colores en la base");
 const UNO_FAQ_IDS = ["envios-mexico", "recoleccion", "devoluciones", "para-quien"];
 
 const PRODUCTS: Record<string, StoreProductContent> = {
   "uno-mas-uno": {
     tagline: uno.tagline,
-    image: { ...uno.thumbnail },
-    gallery: [uno.hero, ...(uno.includes ? [uno.includes.image] : []), uno.thumbnail].map((image) => ({ ...image })),
+    image: { ...unoMasUnoPhoto },
+    gallery: [{ ...unoMasUnoPhoto }],
     description: uno.intro,
     includes: uno.includes?.items ?? [],
     howToPlay: [

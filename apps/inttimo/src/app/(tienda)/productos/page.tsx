@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Reveal } from "@/components/ui/Reveal";
 import { ProductCard, TrustStrip } from "@/components/store/Blocks";
 import { PageHero, SectionHeading } from "@/components/store/PageHero";
-import { getProductContent } from "@/content/products";
+import { unoMasUnoPhoto } from "@/content/store-products";
 import { getStoreApi } from "@/lib/store/api";
 
 export const metadata: Metadata = { title: "Productos" };
@@ -11,11 +11,10 @@ export const metadata: Metadata = { title: "Productos" };
 export default async function ProductosPage() {
   const result = await getStoreApi().catalog();
   const products = result.ok ? result.data.products : [];
-  const hero = getProductContent("uno-mas-uno")!.hero;
 
   return (
     <main>
-      <PageHero eyebrow="Tienda" title="Herramientas para cultivar su matrimonio." body="Hoy UNO+UNO; pronto, nuevas herramientas físicas y digitales para cada etapa." image={hero} size="sm" />
+      <PageHero eyebrow="Tienda" title="Herramientas para cultivar su matrimonio." body="Hoy UNO+UNO; pronto, nuevas herramientas físicas y digitales para cada etapa." image={unoMasUnoPhoto} size="sm" />
 
       <section className="container-page section-y">
         <div className="flex flex-wrap items-end justify-between gap-4">
