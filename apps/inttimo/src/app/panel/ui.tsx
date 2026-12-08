@@ -176,6 +176,7 @@ export const ACTION_LABELS: Record<string, string> = {
   "auth.mfa_enrolled": "Activó la verificación en dos pasos",
   "admin.create": "Se creó un usuario del panel",
   "admin.reset_password": "Se cambió una contraseña",
+  "admin.password": "Se puso una contraseña",
   "admin.reset_mfa": "Se reinició la verificación en dos pasos",
   "admin.revoke": "Se quitó el acceso a un usuario",
   "admin.grant": "Se dio acceso a un usuario",

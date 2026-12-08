@@ -1,12 +1,13 @@
 /*
  * Reglas de acceso al panel (sin dependencias de Next ni de Supabase, para poder probarlas).
  *
- * Desde 2026-11-16 (decisión del usuario, ADR-004) se entra con el correo: un enlace o un código de un solo uso que manda
- * el servidor. La sesión dura 30 días desde que se entró. Una sesión abierta solo con contraseña ya no da acceso.
- * Quien tenga una app autenticadora activada la sigue usando después del correo.
+ * Se entra con el correo (enlace o código de un solo uso que manda el servidor, sesión de 30 días) o, solo en las cuentas
+ * a las que el CLI les puso contraseña, con correo y contraseña (sesión de un año). ADR-004.
+ * Quien tenga una app autenticadora activada la sigue usando después.
  */
 
 export const ADMIN_SESSION_DAYS = 30;
+export const PASSWORD_SESSION_DAYS = 365;
 
 export type Admin = { id: string; email: string };
 
@@ -27,6 +28,8 @@ export type SessionFacts = {
   hasVerifiedFactor: boolean;
   lastSignInAt: string | null | undefined;
   now: Date;
+  /** `app_metadata.password_set_at` (segundos Unix): lo escribe `pnpm admin --password`. */
+  passwordSetAt?: unknown;
 };
 
 const entries = (methods: SessionFacts["methods"]) => methods.map((m) => (typeof m === "string" ? { method: m, timestamp: undefined } : m));
@@ -39,13 +42,17 @@ export function evaluateAdminSession(facts: SessionFacts): AdminState {
   // Edad de la sesión: el último inicio registrado en la sesión; si no viene, el último inicio de la cuenta.
   const latest = Math.max(0, ...methods.map((m) => (m.timestamp ?? 0) * 1000));
   const signedInAt = latest || Date.parse(facts.lastSignInAt ?? "") || 0;
-  if (facts.now.getTime() - signedInAt > ADMIN_SESSION_DAYS * 86_400_000) return { status: "anonymous" };
+  // La contraseña solo vale si la puso el CLI y la sesión es posterior: cambiarla cierra las sesiones anteriores.
+  const setAt = facts.passwordSetAt;
+  const withPassword = typeof setAt === "number" && methods.some((m) => m.method === "password" && (m.timestamp ?? 0) >= setAt);
+  const days = withPassword ? PASSWORD_SESSION_DAYS : ADMIN_SESSION_DAYS;
+  if (facts.now.getTime() - signedInAt > days * 86_400_000) return { status: "anonymous" };
 
   const admin = { id: facts.id, email: facts.email };
   if (facts.aal === "aal2") return { status: "ok", admin };
   if (facts.hasVerifiedFactor) return { status: "needs_mfa_verify", admin };
   // "otp" = entró con el enlace o el código del correo.
-  if (methods.some((m) => m.method === "otp")) return { status: "ok", admin };
+  if (withPassword || methods.some((m) => m.method === "otp")) return { status: "ok", admin };
   return { status: "anonymous" };
 }
 

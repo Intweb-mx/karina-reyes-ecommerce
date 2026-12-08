@@ -27,8 +27,23 @@ describe("evaluateAdminSession", () => {
     expect(evaluateAdminSession(facts({ role: undefined }))).toEqual({ status: "forbidden", email: "karina@example.com" });
   });
 
-  it("does not accept a password-only session", () => {
+  it("does not accept a password session unless the CLI gave the account a password", () => {
     expect(evaluateAdminSession(facts({ methods: [{ method: "password", timestamp: secs(daysAgo(1)) }] }))).toEqual({ status: "anonymous" });
+  });
+
+  it("accepts a password given by the CLI for a year", () => {
+    const password = (days: number, over: Partial<SessionFacts> = {}) =>
+      evaluateAdminSession(facts({ methods: [{ method: "password", timestamp: secs(daysAgo(days)) }], passwordSetAt: secs(daysAgo(400)), ...over })).status;
+    expect(password(1)).toBe("ok");
+    expect(password(364)).toBe("ok");
+    expect(password(366)).toBe("anonymous");
+    expect(password(1, { hasVerifiedFactor: true })).toBe("needs_mfa_verify");
+    expect(password(1, { role: undefined })).toBe("forbidden");
+  });
+
+  it("closes password sessions opened before the password was changed", () => {
+    const methods = [{ method: "password", timestamp: secs(daysAgo(5)) }];
+    expect(evaluateAdminSession(facts({ methods, passwordSetAt: secs(daysAgo(1)) })).status).toBe("anonymous");
   });
 
   it("asks for the authenticator app when the account has one", () => {

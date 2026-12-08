@@ -65,7 +65,7 @@ export async function requestAccess(_state: FormState, form: FormData): Promise<
 }
 
 /** Termina el acceso: confirma que la cuenta es de administrador y entra al panel (o pide la app autenticadora). */
-async function finishSignIn(method: "email_link" | "email_code"): Promise<FormState> {
+async function finishSignIn(method: "email_link" | "email_code" | "password"): Promise<FormState> {
   const state = await getAdminState();
   if (state.status === "anonymous" || state.status === "forbidden") {
     await (await createSupabaseServerClient()).auth.signOut();
@@ -74,6 +74,30 @@ async function finishSignIn(method: "email_link" | "email_code"): Promise<FormSt
   if (state.status === "needs_mfa_verify") redirect("/panel/mfa");
   await logAdminAction(getDb(), { actorId: state.admin.id, actorEmail: state.admin.email, action: "auth.login", targetType: "admin", targetId: state.admin.id, metadata: { method } });
   redirect("/panel");
+}
+
+/** Correo y contraseña, para las cuentas a las que el CLI les puso una (`pnpm admin --password`). */
+export async function signInWithPassword(_state: FormState, form: FormData): Promise<FormState> {
+  const email = String(form.get("email") ?? "").trim().toLowerCase().slice(0, 254);
+  // Las contraseñas del CLI son en minúsculas: así no importa que el teclado ponga mayúscula.
+  const password = String(form.get("password") ?? "").trim().toLowerCase().slice(0, 72);
+  if (!z.email().safeParse(email).success || !password) return { error: "Escribe tu correo y tu contraseña.", email };
+
+  const db = getDb();
+  if (
+    (await hitRateLimit(db, `panel:password:ip:${await clientKey()}`, 20, 900)) ||
+    (await hitRateLimit(db, `panel:password:email:${hash(email)}`, 10, 900))
+  ) {
+    return { error: "Demasiados intentos. Espera 15 minutos.", email };
+  }
+
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (error.name === "AuthRetryableFetchError") return { error: CONNECTION_ERROR, email };
+    return { error: "Correo o contraseña incorrectos.", email };
+  }
+  return { ...(await finishSignIn("password")), email };
 }
 
 /** Paso 2a: el código de 6 dígitos del correo (cuando el correo se abrió en otro dispositivo). */
