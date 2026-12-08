@@ -1,7 +1,7 @@
 /* Contenido inicial: lo que el sitio ya decía en el código. Rige mientras no se publique algo desde el panel. */
 import { getLegalDocument } from "../../content/legal/index.ts";
 import { getProductContent } from "../../content/products.ts";
-import { getStoreProductContent, type StoreProductContent } from "../../content/store-products.ts";
+import { getStoreProductContent, unoMasUnoPhoto, type StoreProductContent } from "../../content/store-products.ts";
 import { brand, churches, faqs, nav, philosophy, territories, trustPoints } from "../../content/store.ts";
 import type { Block, BlockType } from "./blocks.ts";
 import { blockDefinitions } from "./blocks.ts";
@@ -47,7 +47,7 @@ export function defaultPage(id: BuiltinPage): PageContent {
       ]);
     case "productos":
       return page(id, "Productos", [
-        ["hero", { eyebrow: "Tienda", title: "Herramientas para cultivar su matrimonio.", body: "Hoy UNO+UNO; pronto, nuevas herramientas físicas y digitales para cada etapa.", image: hero, tone: "light", size: "sm" }],
+        ["hero", { eyebrow: "Tienda", title: "Herramientas para cultivar su matrimonio.", body: "Hoy UNO+UNO; pronto, nuevas herramientas físicas y digitales para cada etapa.", image: { ...unoMasUnoPhoto }, tone: "light", size: "sm" }],
         ["products", { eyebrow: "Catálogo", title: "Todos los productos", comingTitle: "Próximamente", comingBody: "Nuevas herramientas para cada etapa de su matrimonio." }],
         ["trust", {}],
       ]);

@@ -93,8 +93,8 @@ describe("detalle de producto", () => {
     if (!result.ok) throw new Error(JSON.stringify(result.body));
     expect(result.data).toMatchObject({ slug: UNO, maxQuantityPerOrder: 4, related: [], seo: { title: "UNO+UNO · Conversaciones que nos acercan" } });
     expect(result.data.faqs.map((faq) => faq.id)).toEqual(["envios-mexico", "recoleccion", "devoluciones", "para-quien"]);
-    expect(result.data.gallery).toHaveLength(3);
-    expect(result.data.gallery.some((image) => image.src.includes("bonus"))).toBe(false);
+    // Solo fotografía real del producto: la tienda no muestra los renders de IA de la preventa.
+    expect(result.data.gallery.map((image) => image.src)).toEqual(["/images/tienda/inttimo-uno-mas-uno-caja.webp"]);
     expect(result.data.howToPlay).toHaveLength(4);
     expect(result.data.includes.length).toBeGreaterThan(0);
   });

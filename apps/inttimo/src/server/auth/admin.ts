@@ -27,6 +27,7 @@ export const getAdminState = cache(async (): Promise<AdminState> => {
     hasVerifiedFactor: (user.factors ?? []).some((factor) => factor.status === "verified"),
     lastSignInAt: user.last_sign_in_at,
     now: new Date(),
+    passwordSetAt: user.app_metadata?.password_set_at,
   });
 });
 

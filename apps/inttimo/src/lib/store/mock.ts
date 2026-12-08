@@ -9,6 +9,7 @@ import type { Result, StoreApi } from "./api";
 import type { CartQuoteLine, Money, OrderView, ProductDetail, ProductSummary } from "./contract";
 import { faqs } from "@/content/store";
 import { getProductContent } from "@/content/products";
+import { unoMasUnoPhoto } from "@/content/store-products";
 
 const MXN = (amount: number): Money => ({ amount, currency: "mxn" });
 const ok = <T>(data: T): Result<T> => ({ ok: true, data });
@@ -26,12 +27,12 @@ const unoMasUno: ProductDetail = {
   status: "available",
   price: MXN(50000),
   compareAtPrice: null,
-  image: { ...content.thumbnail },
+  image: { ...unoMasUnoPhoto },
   territories: ["conversacion", "conexion", "intimidad", "conocimiento"],
   availableUnits: null,
   freeShipping: false,
   description: content.intro,
-  gallery: [content.hero, content.includes!.image, content.bonus!.image, content.thumbnail].map((image) => ({ ...image })),
+  gallery: [{ ...unoMasUnoPhoto }],
   includes: content.includes!.items,
   howToPlay: [
     { title: "Elijan una categoría", body: "Según el momento y lo que quieran cultivar." },
