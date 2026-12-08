@@ -40,6 +40,14 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       { source: "/panel/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Cache-Control", value: "private, no-store" }] },
+      {
+        source: "/vista-previa",
+        headers: [
+          { key: "Content-Security-Policy", value: buildContentSecurityPolicy({ isDev, sameOriginFrame: true }) },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
+      },
       // Enlaces personales con token en la URL: sin indexar, sin caché y sin filtrar el token por Referer.
       {
         source: "/bonus/:path*",

@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { ProductSummary } from "@/lib/store/contract";
 import { BookIcon, ChatIcon, GemIcon, HeartIcon, LeafIcon, LockIcon, MapPinIcon, PeopleIcon, SunIcon, TruckIcon } from "@/components/ui/icons";
 import { PlaceholderTag } from "@/components/presale/sections/PresaleHero";
-import { territories, trustPoints } from "@/content/store";
+import { territories as defaultTerritories, trustPoints as defaultTrust } from "@/content/store";
+import type { SiteContent } from "@/lib/content/documents";
 import { formatMoney } from "@/lib/format";
 import { productImageClasses } from "@/lib/store/image";
 import { Reveal } from "@/components/ui/Reveal";
@@ -13,10 +14,10 @@ const TERRITORY_ICONS = { conversacion: ChatIcon, conexion: HeartIcon, intimidad
 const TRUST_ICONS = { truck: TruckIcon, pin: MapPinIcon, lock: LockIcon, chat: ChatIcon };
 
 /** "¿Qué quieren cultivar juntos?" — territorios del brief (mockups 01 y 02). */
-export function TerritoryGrid({ linkTo }: { linkTo?: string }) {
+export function TerritoryGrid({ linkTo, items = defaultTerritories }: { linkTo?: string; items?: SiteContent["territories"] }) {
   return (
     <ul className="grid grid-cols-2 gap-px border border-border bg-border sm:grid-cols-3 lg:grid-cols-6">
-      {territories.map((territory, index) => {
+      {items.map((territory, index) => {
         const Icon = TERRITORY_ICONS[territory.id];
         const inner = (
           <>
@@ -44,10 +45,10 @@ export function TerritoryGrid({ linkTo }: { linkTo?: string }) {
 }
 
 /** Franja de confianza comercial. Solo afirmaciones respaldadas por las políticas aprobadas. */
-export function TrustStrip() {
+export function TrustStrip({ items = [...defaultTrust] }: { items?: SiteContent["trust"] }) {
   return (
     <ul className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-      {trustPoints.map((point) => {
+      {items.map((point) => {
         const Icon = TRUST_ICONS[point.key];
         return (
           <li key={point.key} className="flex items-start gap-3">

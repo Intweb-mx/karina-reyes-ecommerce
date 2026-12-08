@@ -100,6 +100,8 @@ export type AdminProduct = {
   published: boolean;
   price: Money | null;
   image: ProductImage;
+  compareAtPrice?: Money | null;
+  territories?: string[];
   maxQuantityPerOrder: number;
   /** Un producto digital no lleva inventario. */
   type: "physical" | "digital";
@@ -113,7 +115,7 @@ export type AdminProduct = {
 export type AdminProductsResponse = { products: AdminProduct[] };
 
 /** PATCH /api/panel/tienda/productos/[id] — precio en centavos. Cambios sensibles quedan en la bitácora. */
-export type AdminProductUpdateRequest = { price?: number; published?: boolean; lowStockThreshold?: number; maxQuantityPerOrder?: number };
+export type AdminProductUpdateRequest = { name?: string; compareAtPrice?: number | null; territories?: string[]; price?: number; published?: boolean; lowStockThreshold?: number; maxQuantityPerOrder?: number };
 
 export type StockMovementReason = "reception" | "adjustment" | "damage" | "return" | "correction";
 

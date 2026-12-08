@@ -1,5 +1,5 @@
 import { getStoreSettings, listStoreOrderEvents, listStoreOrderItems, type Executor, type StoreOrder, type StoreOrderEventType } from "@inttimo/database";
-import { getStoreProductContent } from "../../content/store-products.ts";
+import { productContentLookup } from "../content/products.ts";
 import type { FulfillmentStatus, Money, OrderView, TrackingEvent } from "../../lib/store/contract.ts";
 import { maskEmail } from "../presale/reservations.ts";
 
@@ -22,6 +22,7 @@ export async function buildOrderView(db: Executor, order: StoreOrder): Promise<O
   const money = (amount: number): Money => ({ amount, currency: order.currency });
   const point = order.pickupPointId ? settings?.pickupPoints.find((candidate) => candidate.id === order.pickupPointId) : undefined;
   const address = order.deliveryAddress;
+  const contentOf = await productContentLookup(db);
   return {
     orderNumber: order.orderNumber,
     createdAt: order.createdAt.toISOString(),
@@ -29,8 +30,8 @@ export async function buildOrderView(db: Executor, order: StoreOrder): Promise<O
     fulfillmentStatus: order.fulfillmentStatus,
     lines: items.map((item) => {
       // El checkout solo vende productos con contenido; si falta aquí, es un error de despliegue (503 con log).
-      const content = getStoreProductContent(item.productSlug);
-      if (!content) throw new Error(`Producto sin contenido en content/store-products.ts: ${item.productSlug}`);
+      const content = contentOf(item.productSlug);
+      if (!content) throw new Error(`Producto sin contenido: ${item.productSlug}`);
       return { name: item.name, image: content.image, quantity: item.quantity, unitPrice: money(item.unitAmount), subtotal: money(item.unitAmount * item.quantity), digital: item.digital };
     }),
     subtotal: money(order.subtotalAmount),

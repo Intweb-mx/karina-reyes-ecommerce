@@ -1,6 +1,7 @@
 import { currentPrice, getExpiredHeldUnits, listStoreProducts, stockKeyOf, type Database, type StoreProductWithInventory } from "@inttimo/database";
 import { z } from "zod";
-import { getStoreProductContent, type StoreProductContent } from "../../content/store-products.ts";
+import type { StoreProductContent } from "../../content/store-products.ts";
+import { productContentLookup } from "../content/products.ts";
 import type { CartQuoteLine, CartQuoteResponse, CatalogResponse, Money, ProductDetail, ProductStatus, ProductSummary, TerritoryId } from "../../lib/store/contract.ts";
 import { fail, ok, zodFieldErrors, type StoreDeps, type StoreResult } from "./common.ts";
 import { lineSchema, MAX_CART_LINES, normalizeLines } from "./lines.ts";
@@ -20,8 +21,9 @@ const money = (amount: number, currency: string): Money => ({ amount, currency }
 export async function loadForSale(db: Database, now: Date): Promise<ForSale[]> {
   const products = await listStoreProducts(db, { publishedOnly: true });
   const expired = await getExpiredHeldUnits(db, [...new Set(products.map(stockKeyOf))], now);
+  const contentOf = await productContentLookup(db);
   return products.flatMap((product) => {
-    const content = getStoreProductContent(product.slug);
+    const content = contentOf(product.slug);
     if (!content) {
       console.warn(JSON.stringify({ level: "warn", msg: "store_product_without_content", slug: product.slug }));
       return [];
